@@ -29,7 +29,6 @@ const retroPalettes = [
 ];
 const rgb = hex => [0,2,4].map(offset => parseInt(hex.slice(offset,offset+2),16));
 const rowFor = id => id < 32 ? 0 : id < 48 ? 1 : id < 64 ? 2 : id < 80 ? 3 : 4;
-const plainRetroThemes = new Map();
 for (const [name, description, rows, accents, pattern] of retroPalettes) {
   colorThemes.push({name, description, ledEffect:{...colorThemes[0].ledEffect},
     customLedData:colorThemes[0].customLedData.map(({ledId,red,green,blue}) => {
@@ -43,29 +42,79 @@ for (const [name, description, rows, accents, pattern] of retroPalettes) {
     })});
 }
 
-// Build the unaccented versions directly from each theme's base pattern.
-for (const [name, , rows, , pattern] of retroPalettes) {
-  const theme = colorThemes.find(theme => theme.name === name);
-  plainRetroThemes.set(name, theme.customLedData.map(color => {
-    if (!(color.red || color.green || color.blue) || pattern === 'blocks') return {...color};
-    const [red,green,blue] = rgb(rows[rowFor(color.ledId)]);
-    return {ledId:color.ledId,red,green,blue};
-  }));
-}
+// Five-row pixel scenes sampled at the HE68's physical key positions.
+const scenePalette = {
+ S:'0668ed', C:'e7c68a', G:'25cb14', D:'146b0b', T:'a85009',
+ A:'bb550b', B:'612707', Y:'ffc400', R:'ed2009', P:'8e19bc',
+ K:'080509', W:'baa071', L:'a4b52e', O:'ff7005', Q:'05c9c6',
+ N:'18346e', V:'43113f', H:'882715', F:'ffbd10', I:'68851b'
+};
+export const pixelScenes = {
+ 'Overworld': {description:'A blocky oak tree, clouds, grass and a dirt cross-section.', rows:[
+  'SSCCCSSGGGSSSS','SSSSSSGGGGGSSS','SSSSSSSGTGSSSS','GGGGGGGGTGGGGG','ABABABBABABABA']},
+ 'Overworld & Caves': {description:'A grassy cave entrance over gold, diamond, redstone and lava.', rows:[
+  'GGGGGGGGGGGGGG','BBBBKKKKKKBBBB','BBYBKKQKKKBRBB','BBYBKKKKKBRRBB','BBBBOOOFOOBBBB']},
+ 'Super Nintendo': {description:'A tiny controller: dark D-pad, warm shell and four colored buttons.', rows:[
+  'KKWWWWWWWWWWKK','WWWKWWWWWWWYWW','WWKKKWWWWWGRWW','WWWKWWKKWWWBWW','KKWWWWWWWWWWKK']},
+ 'Macintosh Rainbow': {description:'A chunky rainbow apple silhouette with a leaf and a bite.', rows:[
+  'KKKKKKKGGKKKKK','KKKKYYYYYYKKKK','KKKOOOOOOOOOKK','KKKRRRRRRRKKKK','KKKKPPBBPPKKKK']},
+ 'Game Boy DMG': {description:'Olive LCD screen, warm shell, D-pad and burgundy buttons.', rows:[
+  'WWWWWWWWWWWWWW','WWKLLLLLLLLKWW','WWKLIILLIILKWW','WWKKKKKKKKKKWW','WKKKWWWWRRWRWW']},
+ 'NES Controller': {description:'An NES controller face with a D-pad and two red buttons.', rows:[
+  'WWWWWWWWWWWWWW','WKKKKKKKKKKKKW','WKKWKKKKKKKKKW','WKWWWKKKKRRKKW','WKKWKKWWKRRKKW']},
+ 'Mario Mushroom Kingdom': {description:'Clouds, floating question blocks, green pipes and brick ground.', rows:[
+  'SSCCCSSSSCCCSS','SSSSYAYSSSSSSS','SSSSSSSSSSGGSS','SSSGGSSSSSGGSS','ABABABABABABAB']},
+ 'Zelda Lost Woods': {description:'Dense woodland around a golden Triforce in a forest clearing.', rows:[
+  'DDGGDDDGGDDDGG','DGGGGDGGGGDGGG','DDDDDDYDDDDDDD','DDDDDYYYDDDDDD','TTDDTTDTTDDTTD']},
+ 'Sonic Green Hill': {description:'Blue sky, clouds, rings, a palm tree and checkerboard earth.', rows:[
+  'SSCCCSSSSGGSSS','SSSSSSSSGGGSSS','SSSYSYSYSSTSSS','GGGGGGGGGGTGGG','ABABABABABABAB']},
+ 'Metroid Varia': {description:'Samus’s orange helmet, green visor and dark red armor.', rows:[
+  'KKKOOOOOOOOKKK','KKOOGGGGGGOOKK','KKOOGGGGGGOOKK','KKROOOKKOOORKK','RRROOOKKOOORRR']},
+ 'Mega Man': {description:'A blue helmet silhouette, cyan trim and a warm face opening.', rows:[
+  'KKKSSQQSSSSKKK','KKSSSQQSSSSSKK','KKQWWWWWWWWQKK','KKQWKKWWKKWQKK','KKSSWWWWWWSSKK']},
+ 'Pac-Man Arcade': {description:'A golden Pac-Man chomping a pellet trail toward colorful ghosts.', rows:[
+  'NNNNNNNNNNNNNN','NKYYYKKKKKKKKN','NKYYKKYKYKRQPN','NKYYYKKKKKRQPN','NNNNNNNNNNNNNN']},
+ 'Castlevania Candlelight': {description:'Castle towers against purple night, with warm candlelit windows.', rows:[
+  'VVWVVVVVVVVVVV','VVVKKVKKVKKVVV','VVVKKKKKKKKVVV','VVVKFKKKFKKVVV','KKKKKKKKKKKKKK']},
+ 'Tetris Blocks': {description:'Distinct falling tetrominoes above a half-filled colorful stack.', rows:[
+  'KKKKQQQQKKKKKK','KKKKKKKKKKYYKK','KPPPKKKKKKYYKK','KKPKGGKKRRKKOK','SSSGGKRRROOOOK']},
+ 'Minecraft Nether': {description:'A glowing portal framed by netherrack over a lava lake.', rows:[
+  'HHHKKKKKKKKHHH','HHHKPPPPPPKHHH','HHHKPVVPPPKQHH','HHHKPPPPPPKQHH','OOOFOOOFOOOFOO']},
+ 'DOS Amber Terminal': {description:'An amber command prompt, text strokes and a block cursor.', rows:[
+  'KKKKKKKKKKKKKK','KFKKKKKKKKKKKK','KKFKFFKFFKFFKK','KFKKKKKKKKKKKK','KKKKKKKKFFKKKK']}
+};
+// Wider keys sample a single point: each physical key has only one RGB LED.
+export const sceneKeyRows = [
+ [[0,0],...[...Array(12)].map((_,i)=>[17+i,i+1]),[92,13],[103,14]],
+ [...[...Array(13)].map((_,i)=>[32+i,i]),[60,13],[106,14]],
+ [...[...Array(12)].map((_,i)=>[48+i,i]),[76,12],[105,14]],
+ [...[...Array(12)].map((_,i)=>[64+i,i]),[90,13],[108,14]],
+ [[80,0],[81,1],[82,2],[83,6],[84,9],[85,10],[87,11],[88,12],[89,13],[91,14]]
+];
 export function lightingThemeVariant(theme, gaming = true) {
   const copy = JSON.parse(JSON.stringify(theme));
-  if (gaming) return copy;
-  if (plainRetroThemes.has(theme.name)) {
-    copy.customLedData = plainRetroThemes.get(theme.name).map(color => ({...color}));
-  } else if (theme.name !== 'Macintosh Rainbow') {
-    // Restore the base terrain/console colors under the original gaming accents.
-    const replacements = theme.name === 'Super Nintendo'
-      ? {0:17,34:33,49:53,50:53,51:53,83:82,88:87,89:87,90:87,91:87}
-      : {0:17,34:33,35:36,49:53,50:55,51:56,52:56,64:65,80:81,83:84};
-    for (const [id,source] of Object.entries(replacements)) {
-      const {red,green,blue} = theme.customLedData[source];
-      Object.assign(copy.customLedData[id], {red,green,blue});
+  const scene = pixelScenes[theme.name];
+  if (!scene) return copy;
+  copy.description = scene.description;
+  for (const [row,keys] of sceneKeyRows.entries()) {
+    for (const [id,column] of keys) {
+      const [red,green,blue] = rgb(scenePalette[scene.rows[row][Math.min(13,column)]]);
+      Object.assign(copy.customLedData[id],{red,green,blue});
     }
+  }
+  if (gaming) {
+    // Pick one contrasting control color per scene; terrain remains visible around it.
+    const accents = {
+      'Overworld':'Q','Overworld & Caves':'Q','Super Nintendo':'P',
+      'Macintosh Rainbow':'W','Game Boy DMG':'R','NES Controller':'R',
+      'Mario Mushroom Kingdom':'R','Zelda Lost Woods':'Y','Sonic Green Hill':'Y',
+      'Metroid Varia':'G','Mega Man':'Q','Pac-Man Arcade':'Y',
+      'Castlevania Candlelight':'F','Tetris Blocks':'W','Minecraft Nether':'Q',
+      'DOS Amber Terminal':'F'
+    };
+    const [red,green,blue] = rgb(scenePalette[accents[theme.name]]);
+    for (const id of [34,49,50,51,83,88,89,90,91])
+      Object.assign(copy.customLedData[id],{red,green,blue});
   }
   return copy;
 }

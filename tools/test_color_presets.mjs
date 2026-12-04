@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {applyLightingTheme} from '../docs/assets/color-presets.js';
-import {colorThemes, lightingThemeVariant} from '../docs/assets/color-themes.js';
+import {colorThemes, lightingThemeVariant, pixelScenes} from '../docs/assets/color-themes.js';
 
 assert.equal(colorThemes.length, 16);
 assert.equal(new Set(colorThemes.map(t=>t.name)).size,16);
@@ -10,16 +10,23 @@ for (const theme of colorThemes) {
   const originalColors = JSON.stringify(theme);
   const plain = lightingThemeVariant(theme,false);
   const gaming = lightingThemeVariant(theme,true);
-  assert.deepEqual(gaming,theme);
+  assert.equal(pixelScenes[theme.name].rows.length,5);
+  assert.ok(pixelScenes[theme.name].rows.every(row=>row.length===14),theme.name+' scene dimensions');
+  assert.notDeepEqual(gaming.customLedData,theme.customLedData);
+  assert.deepEqual(gaming.ledEffect,theme.ledEffect);
   assert.equal(JSON.stringify(theme),originalColors);
   assert.equal(plain.customLedData.length,128);
   for (let id=0;id<128;id++) {
     const active = c => Boolean(c.red || c.green || c.blue);
     assert.equal(active(plain.customLedData[id]),active(theme.customLedData[id]));
   }
-  if (!['Macintosh Rainbow','Tetris Blocks'].includes(theme.name))
-    assert.notDeepEqual(plain.customLedData,gaming.customLedData,theme.name+' gaming accents must be optional');
+  assert.notDeepEqual(plain.customLedData,gaming.customLedData,theme.name+' gaming accents must be optional');
   assert.deepEqual(Object.keys(theme).sort(), ['customLedData','description','ledEffect','name']);
+  for (const variant of [plain,gaming]) {
+    const writes=[];
+    await applyLightingTheme(variant,async (...args)=>{writes.push(args);return true;},'keyboard');
+    assert.equal(writes.length,2);
+  }
   const original = structuredClone(theme), calls = [];
   const result = await applyLightingTheme(theme, async (...args) => {calls.push(args); return true;}, 'keyboard');
   assert.deepEqual(calls.map(c => c[0]), ['setLEDEffect', 'setCustomLEDData']);
