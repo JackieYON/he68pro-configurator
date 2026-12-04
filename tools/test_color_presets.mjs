@@ -26,6 +26,13 @@ assert.equal(calls.length, 1, 'Stop immediately when selecting custom mode fails
 
 // Execute the actual integration handler with device/profile services mocked.
 const bundle = await fs.readFile(new URL('../docs/assets/layout-classic-9X_NWcrt.js',import.meta.url),'utf8');
+const classicScreen = bundle.slice(bundle.indexOf('Nx=at({__name:"lighting"'), bundle.indexOf('Kx=Object.freeze'));
+assert.ok(classicScreen.includes('handleApplyColorPreset:applyClassicColorPreset'));
+assert.ok(classicScreen.includes('U(ColorPresetPicker,{applyPreset:applyClassicColorPreset})'),
+  'The active classic layout must render the picker');
+const techScreen = await fs.readFile(new URL('../docs/assets/lighting-C1-W2K72.js',import.meta.url),'utf8');
+assert.ok(techScreen.includes('r(ColorPresetPicker,{applyPreset:applyColorPreset})'),
+  'The alternative tech layout must also render the picker');
 const method = bundle.slice(bundle.indexOf('async function applyColorPreset(theme)'),
   bundle.indexOf('return Ze([tt,st]', bundle.indexOf('async function applyColorPreset(theme)')));
 assert.ok(method.startsWith('async function applyColorPreset'));
