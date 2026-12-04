@@ -29,6 +29,7 @@ const retroPalettes = [
 ];
 const rgb = hex => [0,2,4].map(offset => parseInt(hex.slice(offset,offset+2),16));
 const rowFor = id => id < 32 ? 0 : id < 48 ? 1 : id < 64 ? 2 : id < 80 ? 3 : 4;
+const plainRetroThemes = new Map();
 for (const [name, description, rows, accents, pattern] of retroPalettes) {
   colorThemes.push({name, description, ledEffect:{...colorThemes[0].ledEffect},
     customLedData:colorThemes[0].customLedData.map(({ledId,red,green,blue}) => {
@@ -40,4 +41,31 @@ for (const [name, description, rows, accents, pattern] of retroPalettes) {
       const [r,g,b]=rgb(color);
       return {ledId,red:r,green:g,blue:b};
     })});
+}
+
+// Build the unaccented versions directly from each theme's base pattern.
+for (const [name, , rows, , pattern] of retroPalettes) {
+  const theme = colorThemes.find(theme => theme.name === name);
+  plainRetroThemes.set(name, theme.customLedData.map(color => {
+    if (!(color.red || color.green || color.blue) || pattern === 'blocks') return {...color};
+    const [red,green,blue] = rgb(rows[rowFor(color.ledId)]);
+    return {ledId:color.ledId,red,green,blue};
+  }));
+}
+export function lightingThemeVariant(theme, gaming = true) {
+  const copy = JSON.parse(JSON.stringify(theme));
+  if (gaming) return copy;
+  if (plainRetroThemes.has(theme.name)) {
+    copy.customLedData = plainRetroThemes.get(theme.name).map(color => ({...color}));
+  } else if (theme.name !== 'Macintosh Rainbow') {
+    // Restore the base terrain/console colors under the original gaming accents.
+    const replacements = theme.name === 'Super Nintendo'
+      ? {0:17,34:33,49:53,50:53,51:53,83:82,88:87,89:87,90:87,91:87}
+      : {0:17,34:33,35:36,49:53,50:55,51:56,52:56,64:65,80:81,83:84};
+    for (const [id,source] of Object.entries(replacements)) {
+      const {red,green,blue} = theme.customLedData[source];
+      Object.assign(copy.customLedData[id], {red,green,blue});
+    }
+  }
+  return copy;
 }

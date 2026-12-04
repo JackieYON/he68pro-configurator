@@ -2,11 +2,23 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {applyLightingTheme} from '../docs/assets/color-presets.js';
-import {colorThemes} from '../docs/assets/color-themes.js';
+import {colorThemes, lightingThemeVariant} from '../docs/assets/color-themes.js';
 
 assert.equal(colorThemes.length, 16);
 assert.equal(new Set(colorThemes.map(t=>t.name)).size,16);
 for (const theme of colorThemes) {
+  const originalColors = JSON.stringify(theme);
+  const plain = lightingThemeVariant(theme,false);
+  const gaming = lightingThemeVariant(theme,true);
+  assert.deepEqual(gaming,theme);
+  assert.equal(JSON.stringify(theme),originalColors);
+  assert.equal(plain.customLedData.length,128);
+  for (let id=0;id<128;id++) {
+    const active = c => Boolean(c.red || c.green || c.blue);
+    assert.equal(active(plain.customLedData[id]),active(theme.customLedData[id]));
+  }
+  if (!['Macintosh Rainbow','Tetris Blocks'].includes(theme.name))
+    assert.notDeepEqual(plain.customLedData,gaming.customLedData,theme.name+' gaming accents must be optional');
   assert.deepEqual(Object.keys(theme).sort(), ['customLedData','description','ledEffect','name']);
   const original = structuredClone(theme), calls = [];
   const result = await applyLightingTheme(theme, async (...args) => {calls.push(args); return true;}, 'keyboard');
@@ -29,9 +41,11 @@ assert.equal(calls.length, 1, 'Stop immediately when selecting custom mode fails
 const bundle = await fs.readFile(new URL('../docs/assets/layout-classic-9X_NWcrt.js',import.meta.url),'utf8');
 const classicScreen = bundle.slice(bundle.indexOf('Nx=at({__name:"lighting"'), bundle.indexOf('Kx=Object.freeze'));
 assert.ok(classicScreen.includes('handleApplyColorPreset:applyClassicColorPreset'));
+assert.ok(classicScreen.includes('name:"presets",tab:"Color presets"'));
 assert.ok(classicScreen.includes('U(ColorPresetPicker,{applyPreset:applyClassicColorPreset})'),
   'The active classic layout must render the picker');
 const techScreen = await fs.readFile(new URL('../docs/assets/lighting-C1-W2K72.js',import.meta.url),'utf8');
+assert.ok(techScreen.includes('e(a)==="presets"?r(ColorPresetPicker'));
 assert.ok(techScreen.includes('r(ColorPresetPicker,{applyPreset:applyColorPreset})'),
   'The alternative tech layout must also render the picker');
 const method = bundle.slice(bundle.indexOf('async function applyColorPreset(theme)'),
