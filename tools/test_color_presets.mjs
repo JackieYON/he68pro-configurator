@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 import {applyLightingTheme} from '../docs/assets/color-presets.js';
-import {colorThemes, lightingThemeVariant, pixelScenes} from '../docs/assets/color-themes.js';
+import {colorThemes, lightingThemeVariant, pixelScenes, normalPalettes} from '../docs/assets/color-themes.js';
 
 assert.equal(colorThemes.length, 16);
 assert.equal(new Set(colorThemes.map(t=>t.name)).size,16);
@@ -16,6 +16,12 @@ for (const theme of colorThemes) {
   assert.deepEqual(gaming.ledEffect,theme.ledEffect);
   assert.equal(JSON.stringify(theme),originalColors);
   assert.equal(plain.customLedData.length,128);
+  if (theme.name === 'Macintosh Rainbow') assert.deepEqual(plain,theme);
+  else {
+    const colors = new Set(plain.customLedData.filter(c=>c.red||c.green||c.blue)
+      .map(c=>[c.red,c.green,c.blue].map(v=>v.toString(16).padStart(2,'0')).join('')));
+    assert.deepEqual(colors,new Set(normalPalettes[theme.name]),theme.name+' must display every palette color');
+  }
   for (let id=0;id<128;id++) {
     const active = c => Boolean(c.red || c.green || c.blue);
     assert.equal(active(plain.customLedData[id]),active(theme.customLedData[id]));

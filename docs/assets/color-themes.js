@@ -91,8 +91,41 @@ export const sceneKeyRows = [
  [...[...Array(12)].map((_,i)=>[64+i,i]),[90,13],[108,14]],
  [[80,0],[81,1],[82,2],[83,6],[84,9],[85,10],[87,11],[88,12],[89,13],[91,14]]
 ];
+// Uninterrupted color bands for everyday use; no scene shadows or control accents.
+export const normalPalettes = {
+ 'Overworld':['176b17','46b82b','8bc948','986128','bd873a','28cfc2'],
+ 'Overworld & Caves':['518b29','aa8757','c3a575','edb925','ed5a06','bf240b'],
+ 'Super Nintendo':['baa071','b18bc8','8758bd','6330ad','de3b43','dda81a'],
+ 'Game Boy DMG':['b6a26a','9fb034','718627','4b651c','9e123b'],
+ 'NES Controller':['c6ad7c','ad9266','826b4b','9c3029','f52610'],
+ 'Mario Mushroom Kingdom':['168bff','28b510','ffbd08','f65a06','ed2009'],
+ 'Zelda Lost Woods':['285f0a','408c18','8bbd26','eaae08','ffd34a'],
+ 'Sonic Green Hill':['075aff','168bff','25ce16','a44f0c','ffc400'],
+ 'Metroid Varia':['cf2005','ff4905','ff7905','ffb10a','65df0c'],
+ 'Mega Man':['0732b8','0862ed','0997ff','10d9f0','e6bf70'],
+ 'Pac-Man Arcade':['ffd000','ff7505','ff1608','ff52a8','16d9df','164bdf'],
+ 'Castlevania Candlelight':['681237','672381','9a2440','da4814','ff9c05','ffcc39'],
+ 'Tetris Blocks':['05ccdd','fac400','8b13e0','16c42a','e91c0a','ff7000','144fff'],
+ 'Minecraft Nether':['8e190c','ce2c0b','ff5900','ff9a00','8d20bf','08cbb8'],
+ 'DOS Amber Terminal':['854000','ac5200','d87500','f59a00','ffc22c']
+};
 export function lightingThemeVariant(theme, gaming = true) {
   const copy = JSON.parse(JSON.stringify(theme));
+  if (!gaming) {
+    // Preserve the original Macintosh rainbow, including its per-key band positions.
+    if (theme.name === 'Macintosh Rainbow') return copy;
+    const palette = normalPalettes[theme.name];
+    if (!palette) return copy;
+    copy.description = 'Full-keyboard color bands inspired by ' + theme.name + '.';
+    for (const keys of sceneKeyRows) {
+      for (const [id,column] of keys) {
+        const index = Math.min(palette.length-1,Math.floor(column*palette.length/15));
+        const [red,green,blue] = rgb(palette[index]);
+        Object.assign(copy.customLedData[id],{red,green,blue});
+      }
+    }
+    return copy;
+  }
   const scene = pixelScenes[theme.name];
   if (!scene) return copy;
   copy.description = scene.description;
