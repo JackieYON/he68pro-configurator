@@ -8,10 +8,10 @@ import {runJackieAction} from './jackie-profile-actions.js';
 export function makeJackieImport(source, deviceId, gameModeInfo) {
   if (!/^3141:32971:/.test(deviceId || ''))
     throw Error('These profiles are for the wired HE68 Pro MK922.');
-  const profile = structuredClone(source);
+  const profile = JSON.parse(JSON.stringify(source));
   profile.profileName = `Jackie - ${source.profileName}`;
   if (!profile.gameModeInfo && gameModeInfo)
-    profile.gameModeInfo = structuredClone(gameModeInfo);
+    profile.gameModeInfo = JSON.parse(JSON.stringify(gameModeInfo));
   return {deviceId, profile};
 }
 

@@ -6,7 +6,7 @@ import {jackieProfiles} from '../docs/assets/jackie-profiles-data.js';
 const component = await fs.readFile(new URL('../docs/assets/jackie-profiles.js',import.meta.url),'utf8');
 const helper = component.slice(component.indexOf('export function makeJackieImport'), component.indexOf('export default'))
   .replace('export function', 'function');
-const scope = vm.createContext({structuredClone,Error});
+const scope = vm.createContext({structuredClone,Error,JSON});
 vm.runInContext(helper,scope);
 const deviceId = '3141:32971:Fantech Atom HE68 PRO';
 assert.deepEqual(jackieProfiles.map(p=>p.profileName),['Defaultnew','Gamer','Minecraft']);
@@ -24,6 +24,12 @@ for(const profile of jackieProfiles) {
   assert.deepEqual(result.profile.macroDataList,profile.macroDataList);
   assert.notStrictEqual(result.profile.fnKeyList,profile.fnKeyList);
 }
+// Vue exposes gameModeInfo through a Proxy, which structuredClone rejects.
+scope.source={...jackieProfiles[0],gameModeInfo:undefined};
+scope.settings=new Proxy({fnSwitch:0,nested:new Proxy({enabled:true},{})},{});
+const proxied=vm.runInContext('makeJackieImport(source,deviceId,settings)',scope);
+assert.deepEqual(proxied.profile.gameModeInfo,{fnSwitch:0,nested:{enabled:true}});
+assert.notStrictEqual(proxied.profile.gameModeInfo,scope.settings);
 scope.deviceId='3141:12345:other';
 assert.throws(()=>vm.runInContext('makeJackieImport(source,deviceId,settings)',scope));
 
