@@ -16,8 +16,13 @@ for (const theme of colorThemes) {
   assert.deepEqual(gaming.ledEffect,theme.ledEffect);
   assert.equal(JSON.stringify(theme),originalColors);
   assert.equal(plain.customLedData.length,128);
+  if (['Mario Mushroom Kingdom','Overworld','Sonic Green Hill'].includes(theme.name)) {
+    const controls=new Set([34,49,50,51,83,88,89,90,91]);
+    for(let id=0;id<128;id++) if(!controls.has(id))
+      assert.deepEqual(plain.customLedData[id],gaming.customLedData[id]);
+  }
   if (theme.name === 'Macintosh Rainbow') assert.deepEqual(plain,theme);
-  else {
+  else if (!['Mario Mushroom Kingdom','Overworld','Sonic Green Hill'].includes(theme.name)) {
     const colors = new Set(plain.customLedData.filter(c=>c.red||c.green||c.blue)
       .map(c=>[c.red,c.green,c.blue].map(v=>v.toString(16).padStart(2,'0')).join('')));
     assert.deepEqual(colors,new Set(normalPalettes[theme.name]),theme.name+' must display every palette color');

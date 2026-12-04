@@ -19,7 +19,7 @@ export default defineComponent({
     }
     return () => h('section', {style: {padding:'20px 0',borderBottom:'1px solid #7775',marginBottom:'20px'}}, [
       h('h3', {style:{fontSize:'18px',fontWeight:'600',marginBottom:'6px'}}, 'Color presets'),
-      h('p', {style:{opacity:'.75',marginBottom:'12px'}}, 'Gaming mode shows pixel-art scenes. Turn it off for full-keyboard color bands. Key settings stay the same.'),
+      h('p', {style:{opacity:'.75',marginBottom:'12px'}}, 'Gaming mode shows pixel-art scenes. Turn it off for normal versions without highlighted controls. Key settings stay the same.'),
       h('label', {style:{display:'flex',gap:'8px',alignItems:'center',marginBottom:'16px',cursor:'pointer'}}, [
         h('input', {type:'checkbox',checked:gaming.value,disabled:busy.value,onChange:event=>{gaming.value=event.target.checked;}}),
         h('span', null, 'Gaming mode: pixel art + highlighted controls'),

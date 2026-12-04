@@ -111,7 +111,7 @@ export const normalPalettes = {
 };
 export function lightingThemeVariant(theme, gaming = true) {
   const copy = JSON.parse(JSON.stringify(theme));
-  if (!gaming) {
+  if (!gaming && !['Mario Mushroom Kingdom','Overworld','Sonic Green Hill'].includes(theme.name)) {
     // Preserve the original Macintosh rainbow, including its per-key band positions.
     if (theme.name === 'Macintosh Rainbow') return copy;
     const palette = normalPalettes[theme.name];
