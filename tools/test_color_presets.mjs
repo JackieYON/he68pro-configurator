@@ -4,7 +4,8 @@ import vm from 'node:vm';
 import {applyLightingTheme} from '../docs/assets/color-presets.js';
 import {colorThemes} from '../docs/assets/color-themes.js';
 
-assert.equal(colorThemes.length, 4);
+assert.equal(colorThemes.length, 16);
+assert.equal(new Set(colorThemes.map(t=>t.name)).size,16);
 for (const theme of colorThemes) {
   assert.deepEqual(Object.keys(theme).sort(), ['customLedData','description','ledEffect','name']);
   const original = structuredClone(theme), calls = [];
@@ -50,4 +51,4 @@ await vm.runInContext('applyColorPreset(theme)',context);
 for (const key of Object.keys(before)) assert.deepEqual(settings[key],before[key],key);
 assert.deepEqual(settings.customLedData,colorThemes[0].customLedData);
 assert.ok(saved,'Lighting must be saved to the active browser profile');
-console.log('Passed: four palettes, lighting-only commands, validation, failed-write handling, active profile save and non-lighting preservation.');
+console.log('Passed: sixteen palettes, lighting-only commands, validation, failed-write handling, active profile save and non-lighting preservation.');
